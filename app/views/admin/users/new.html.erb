@@ -1,0 +1,34 @@
+<!-- app/views/admin/users/new.html.erb -->
+<div class="max-w-lg mx-auto p-6 bg-white rounded-xl shadow space-y-6">
+  <h1 class="text-xl font-bold">Nuovo utente</h1>
+
+  <%= form_with model: @user, url: admin_users_path, class: "space-y-4" do |f| %>
+    <div class="grid grid-cols-2 gap-4">
+      <div><%= f.label :first_name, class: "block text-sm" %>
+           <%= f.text_field :first_name, class: "mt-1 w-full border rounded px-3 py-2" %></div>
+      <div><%= f.label :last_name, class: "block text-sm" %>
+           <%= f.text_field :last_name, class: "mt-1 w-full border rounded px-3 py-2" %></div>
+    </div>
+
+    <div>
+      <%= f.label :email_address, "Email", class: "block text-sm" %>
+      <%= f.email_field :email_address, required: true, class: "mt-1 w-full border rounded px-3 py-2" %>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <div>
+        <%= f.label :prefix_tel, "Prefisso", class: "block text-sm" %>
+        <%= f.text_field :prefix_tel, placeholder: "39", class: "mt-1 w-full border rounded px-3 py-2" %>
+      </div>
+      <div class="col-span-2">
+        <%= f.label :tel, "Telefono", class: "block text-sm" %>
+        <%= f.text_field :tel, class: "mt-1 w-full border rounded px-3 py-2" %>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <%= f.submit "Crea", class: "px-4 py-2 rounded bg-blue-600 text-white" %>
+    </div>
+  <% end %>
+</div>
+

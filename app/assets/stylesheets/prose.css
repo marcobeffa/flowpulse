@@ -1,0 +1,118 @@
+.prose {
+  max-width: 65ch;
+  color: rgb(31, 41, 55); /* gray-800 */
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 2em;
+  margin-bottom: 1em;
+}
+
+.prose h1 { font-size: 2.25rem; }
+.prose h2 { font-size: 1.75rem; }
+.prose h3 { font-size: 1.375rem; }
+.prose h4 { font-size: 1.125rem; }
+
+.prose p {
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+
+.prose strong { font-weight: 600; }
+
+.prose em { font-style: italic; }
+
+.prose a {
+  color: rgb(37, 99, 235); /* blue-600 */
+  text-decoration: underline;
+}
+
+.prose ul,
+.prose ol {
+  margin-top: 1em;
+  margin-bottom: 1em;
+  padding-left: 1.25rem;
+}
+
+.prose ul { list-style-type: disc; }
+.prose ol { list-[48;48;190;1536;2660tstyle-type: decimal; }
+
+.prose li {
+  margin-top: 0.25em;
+  margin-bottom: 0.25em;
+}
+
+.prose blockquote {
+  margin: 1.5em 0;
+  padding-left: 1rem;
+  border-left: 4px solid rgb(229, 231, 235); /* gray-200 */
+  color: rgb(75, 85, 99); /* gray-600 */
+  font-style: italic;
+}
+
+.prose code {
+  background-color: rgb(243, 244, 246); /* gray-100 */
+  padding: 0.2em 0.4em;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+.prose pre {
+  background-color: rgb(17, 24, 39); /* gray-900 */
+  color: rgb(229, 231, 235); /* gray-200 */
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  margin: 1.5em 0;
+}
+
+.prose pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1.5em 0;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5em 0;
+  font-size: 0.875rem;
+}
+
+.prose table th,
+.prose table td {
+  border: 1px solid rgb(229, 231, 235); /* gray-200 */
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.prose table th {
+  background-color: rgb(243, 244, 246); /* gray-100 */
+  font-weight: 600;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid rgb(229, 231, 235);
+  margin: 2em 0;
+}
+

@@ -1,0 +1,51 @@
+<!-- app/views/admin/users/index.html.erb -->
+<div class="max-w-3xl mx-auto p-6" data-controller="copy">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-xl font-bold">Utenti</h1>
+    <%= link_to "Nuovo", new_admin_user_path, class: "px-3 py-2 rounded bg-emerald-600 text-white" %>
+  </div>
+
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left border-b">
+        <th class="py-2">Nome</th>
+        <th class="py-2">Email</th>
+        <th class="py-2">Telefono</th>
+        <th class="py-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @users.each do |u| %>
+        <% magic_link = magic_login_link_for(u) %>
+        <% wa_number  = whatsapp_number_for(u) %>
+        <% wa_text    = whatsapp_text_for(magic_link) %>
+
+        <tr class="border-b">
+          <td class="py-2"><%= u.full_name.presence || "—" %></td>
+          <td class="py-2"><%= u.email_address %></td>
+          <td class="py-2"><%= [u.prefix_tel, u.tel].compact.join(" ").presence || "—" %></td>
+          <td class="py-2">
+            <% if wa_number.present? %>
+              <%= link_to "WhatsApp",
+                  "https://wa.me/#{wa_number}?text=#{wa_text}",
+                  class: "px-2 py-1 rounded bg-emerald-600 text-white",
+                  target: "_blank", rel: "noopener" %>
+            <% else %>
+              <span class="px-2 py-1 rounded bg-gray-200 text-gray-600 cursor-not-allowed inline-block"
+                    title="Telefono mancante">WhatsApp</span>
+            <% end %>
+
+       <button
+    type="button"
+    class="ml-2 underline"
+    data-action="click->copy#run"
+    data-copy-text-value="<%= magic_login_url(token: u.magic_login_token) %>">
+    Copia link
+  </button>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+

@@ -1,0 +1,60 @@
+<!-- app/views/shared/_head.html.erb -->
+<title><%= content_for(:title).presence || brand_title %></title>
+<meta name="description" content="<%= content_for(:meta_description).presence || brand_description %>">
+<meta name="robots" content="<%= brand_robots %>">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+<!-- Canonical & hreflang -->
+<link rel="canonical" href="<%= request.original_url %>">
+<%= hreflang_links %>
+<!-- Open Graph / Twitter (usa og_tags per title/description/image) -->
+<%= og_tags %>
+<!-- JSON-LD: Organization -->
+<script type="application/ld+json">
+  <%= {
+    "@conte[48;48;190;1536;2660txt": "https://schema.org",
+    "@type": "Organization",
+    "name": (Current.brand_item&.title || brand_title),
+    "url": "https://#{Current.meta['primary_domain'] || request.host}",
+    "logo": brand_logo_url
+  }.to_json.html_safe %>
+</script>
+<!-- (Opzionale) JSON-LD: WebSite con SearchAction se hai una search -->
+<%# 
+<script type="application/ld+json">
+<%= {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "url": "https://#{Current.meta['primary_domain'] || request.host}",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "https://#{Current.meta['primary_domain'] || request.host}/search?q={query}",
+    "query-input": "required name=query"
+  }
+}.to_json.html_safe %>
+</script>
+%>
+<%= yield :head %>
+<%# PWA manifest (abilita route se lo usi) %>
+<%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+<!-- Favicon / Touch icons (fallback + brand override se presenti) -->
+<% if (fav = brand.dig("favicon","ico")).present? %>
+  <link rel="icon" href="<%= fav %>">
+<% else %>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<% end %>
+<link rel="apple-touch-icon" href="<%= brand.dig("favicon","apple_touch") || "/icon.png" %>">
+<!-- Font del brand -->
+<%= brand_font_link_tag %>
+<!-- CSS & JS -->
+<%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+<%= javascript_importmap_tags %>
+<link rel="icon" href="<%= brand.dig('favicon','svg') || '/icon.svg' %>" type="image/svg+xml">
+<link rel="icon" href="<%= brand.dig('favicon','ico') || '/favicon.ico' %>">
+<link rel="apple-touch-icon" href="<%= brand.dig('favicon','apple_touch') || '/apple-touch-icon.png' %>">
+<link rel="mask-icon" href="<%= brand.dig('safari','pinned_tab') %>" color="#0ea5e9">
+<meta name="theme-color" content="<%= brand_var('--color-primary','#0ea5e9') %>">

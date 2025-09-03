@@ -80,6 +80,7 @@ GEM
       activerecord (>= 5.2.6)
     ast (2.4.3)
     base64 (0.3.0)
+    bcrypt (3.1.20)
     bcrypt_pbkdf (1.1.1)
     bcrypt_pbkdf (1.1.1-arm64-darwin)
     bcrypt_pbkdf (1.1.1-x86_64-darwin)
@@ -257,6 +258,7 @@ GEM
     rdoc (6.14.2)
       erb
       psych (>= 4.0.0)
+    redcarpet (3.6.1)
     regexp_parser (2.11.1)
     reline (0.6.2)
       io-console (~> 0.5)
@@ -388,6 +390,7 @@ PLATFORMS
 DEPENDENCIES
   acts_as_tree
   ancestry
+  bcrypt (~> 3.1.7)
   bootsnap
   brakeman
   capybara
@@ -397,8 +400,10 @@ DEPENDENCIES
   jbuilder
   kamal
   propshaft
+  public_suffix
   puma (>= 5.0)
   rails (~> 8.0.2)
+  redcarpet
   rubocop-rails-omakase
   selenium-webdriver
   solid_cable

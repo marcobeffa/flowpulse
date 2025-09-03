@@ -1,0 +1,263 @@
+
+  <!-- Mermaid v10 -->
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "default" });
+  </script>
+  <style>
+    .mermaid { margin-top: 1rem; }
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: #0b1021; color: #e2e8f0; border-radius: 0.5rem;
+      padding: 1rem; overflow-x: auto; font-size: .9rem;
+    }
+  </style>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <header class="mb-8">
+      <h1 class="text-3xl font-bold">Programmi, Eventi, Certificati — Schema con Mermaid</h1>
+      <p class="text-gray-600 mt-2">
+        Modelli: <strong>User</strong>, <strong>ListItem</strong>, <strong>Program</strong>, <strong>Event</strong>, <strong>Certificate</strong>, <strong>Ticket</strong>, <strong>TimeLog</strong>.
+      </p>
+    </header>
+
+   <!-- ===================== ER DIAGRAM ===================== -->
+    <section class="bg-white rounded-2xl shadow p-6 mb-8">
+      <h2 class="text-2xl font-semibold">ER Diagram (cardinalità & tabelle)</h2>
+      <p class="text-sm text-gray-600">Cardinalità: <code>||</code>=1 e solo 1, <code>o</code>=0 o 1, <code>{</code>=molti.</p>
+
+      <pre class="mermaid">
+erDiagram
+  USER ||--o{ PROGRAM : "owner"
+  USER ||--o{ EVENT : "log esecuzione"
+  USER ||--o{ CERTIFICATE : "titolare"
+  USER ||--o{ CERTIFICATE : "issued_by"
+
+  LISTITEM ||--o{ PROGRAM : "root_list_item"
+  LISTITEM ||--o{ EVENT : "step eseguito"
+  LISTITEM ||--o{ CERTIFICATE : "competenza"
+
+  PROGRAM ||--o{ EVENT : "contiene"
+  PROGRAM ||--o| CERTIFICATE : "può generare"
+  EVENT ||--o{ TICKET : "supporto/note"
+  EVENT ||--o{ TIMELOG : "timer"
+
+  USER {
+    bigint id PK
+    string name
+    string email
+  }
+
+  LISTITEM {
+    bigint id PK
+    string title
+    string slug
+    int    lft_rgt
+  }
+
+  PROGRAM {
+    bigint id PK
+    string name
+    text   description
+    bigint user_id FK
+    bigint list_item_id FK
+    bigint certificate_id FK
+    int    status
+    datetime started_at
+    datetime completed_at
+  }
+
+  EVENT {
+    bigint id PK
+    bigint program_id FK
+    bigint list_item_id FK
+    int    status
+    int    mode
+    date   scheduled_on
+    datetime started_at
+    datetime completed_at
+    int    repetitions
+    int    pain_score
+    text   notes
+  }
+
+  CERTIFICATE {
+    bigint id PK
+    bigint user_id FK
+    bigint list_item_id FK
+    bigint program_id FK
+    bigint issued_by_id FK
+    int    role
+    string serial
+    string certificate_type
+    datetime issued_at
+    datetime revoked_at
+  }
+
+  TICKET {
+    bigint id PK
+    bigint event_id FK
+    bigint user_id FK
+    text   body
+    int    status
+  }
+
+  TIMELOG {
+    bigint id PK
+    bigint event_id FK
+    bigint user_id FK
+    datetime started_at
+    datetime ended_at
+    int      duration_seconds
+    int      source
+    text     notes
+  }
+      </pre>
+    </section>    <!-- ===================== CLASS DIAGRAM (Rails associations) ===================== -->
+    <section class="bg-white rounded-2xl shadow p-6 mb-8">
+      <h2 class="text-2xl font-semibold">Class Diagram (associazioni Rails)</h2>
+      <p class="text-sm text-gray-600">
+        Qui esplicitiamo <code>belongs_to</code>, <code>has_one</code>, <code>has_many</code> e le molteplicità.
+      </p>
+
+      <pre class="mermaid">
+classDiagram
+  class User
+  class ListItem
+  class Program {
+    +belongs_to :user
+    +belongs_to :list_item   "root del programma"
+    +has_many   :events
+    +has_one    :certificate
+    +status : enum
+    +started_at : datetime
+    +completed_at : datetime
+  }
+  class Event {
+    +belongs_to :program
+    +belongs_to :list_item
+    +has_many   :tickets
+    +has_many   :time_logs
+    +status : enum
+    +mode : enum
+  }
+  class Certificate {
+    +belongs_to :user        "intestatario"
+    +belongs_to :list_item   "competenza/step"
+    +belongs_to :program?    "opzionale"
+    +belongs_to :issued_by, class_name: User
+    +role : enum
+  }
+  class Ticket {
+    +belongs_to :event
+    +belongs_to :user
+  }
+  class TimeLog {
+    +belongs_to :event
+    +belongs_to :user
+  }
+
+  Program --> User : belongs_to
+  Program --> ListItem : belongs_to
+  Program "1" o-- "many" Event : has_many
+  Program "1" o-- "1" Certificate : has_one
+
+  Event --> Program : belongs_to
+  Event --> ListItem : belongs_to
+  Event "1" o-- "many" Ticket : has_many
+  Event "1" o-- "many" TimeLog : has_many
+
+  Certificate --> User : belongs_to
+  Certificate --> ListItem : belongs_to
+  Certificate --> Program : belongs_to (optional)
+  Certificate --> User : issued_by
+
+  Ticket --> User : belongs_to
+  TimeLog --> User : belongs_to
+      </pre>
+    </section>
+
+    <!-- ===================== FLOW: Time Tracker ===================== -->
+    <section class="bg-white rounded-2xl shadow p-6 mb-8">
+      <h2 class="text-2xl font-semibold">Flow: Time-tracker che crea/aggancia Event</h2>
+      <p class="text-sm text-gray-600">Come il timer apre un <em>TimeLog</em> e collega/crea l'<em>Event</em>.</p>
+
+      <pre class="mermaid">
+flowchart LR
+  subgraph UI[UI Timer]
+    A[Start Timer] --> B[Stop Timer]
+  end
+
+  A -->|program_id + list_item_id + user_id| SVC_START[Service: TimeTracker.start!]
+  SVC_START -->|find_or_create_by| E[(Event)]
+  SVC_START --> TL1[(TimeLog: started_at)]
+
+  B -->|timelog_id| SVC_STOP[Service: TimeTracker.stop!]
+  SVC_STOP --> TL2[(TimeLog: ended_at, duration)]
+  SVC_STOP -->|mark_done?| E
+
+  E -->|se tutti done| PC[ProgramCompletion.complete_and_certify!]
+  PC --> C[(Certificate)]
+      </pre>
+    </section>
+
+    <!-- ===================== Sezione contenuti aggiuntivi ===================== -->
+    <section class="bg-white rounded-2xl shadow p-6 mb-8">
+      <h2>ER Diagram (cardinalità &amp; tabelle)</h2>
+<p>Legenda cardinalità: <code>||</code>=1 e solo 1, <code>o</code>=0 o 1, <code>{</code>=molti.</p>
+
+<pre class="mermaid">
+erDiagram
+  User ||--o{ Program : "owner"
+  User ||--o{ Event : "log esecuzione"
+  User ||--o{ Certificate : "titolare"
+  User ||--o{ Certificate : "issued_by"
+
+  ListItem ||--o{ Program : "root_list_item"
+  ListItem ||--o{ Event : "step eseguito"
+  ListItem ||--o{ Certificate : "competenza"
+
+  Program ||--o{ Event : "contiene"
+  Program ||--o| Certificate : "può generare"
+  Event ||--o{ Ticket : "supporto/note"
+  Event ||--o{ TimeLog : "timer"
+</pre>    </section>
+
+    <!-- ===================== Esempio di snippet Rails ===================== -->
+    <section class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-2xl font-semibold">Snippet Rails (associazioni chiave)</h2>
+      <pre class="code"># app/models/program.rb
+class Program &lt; ApplicationRecord
+  belongs_to :user
+  belongs_to :list_item
+  has_many   :events, dependent: :destroy
+  has_one    :certificate, dependent: :nullify
+end
+
+# app/models/event.rb
+class Event &lt; ApplicationRecord
+  belongs_to :program
+  belongs_to :list_item
+  has_many   :tickets,   dependent: :destroy
+  has_many   :time_logs, dependent: :destroy
+end
+
+# app/models/certificate.rb
+class Certificate &lt; ApplicationRecord
+  belongs_to :user
+  belongs_to :list_item
+  belongs_to :program,   optional: true
+  belongs_to :issued_by, class_name: "User", optional: true
+end</pre>
+    </section>
+    <article class="prose">
+  <%= markdown(File.read(Rails.root.join("dev_docs", "indice.md"))) %>
+</article>
+
+    <footer class="text-xs text-gray-500 mt-10">
+      Mermaid © – Questo file è auto-consistente; modifica le sezioni testuali come vuoi.
+    </footer>
+  </main>
+
+
+

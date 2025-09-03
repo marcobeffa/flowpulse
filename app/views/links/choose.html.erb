@@ -21,7 +21,9 @@
     <% @available_items.each do |item| %>
       <div class="border rounded p-3 flex justify-between items-center bg-white">
         <div>
-          <h3 class="font-semibold"><%= item.title %></h3>
+          <h3 class="font-semibold"><%= item.title %> </h3>
+          <p class="text-sm text-gray-600"><%= item.slug %></p>
+
           <% if item.content.present? %>
             <p class="text-sm text-gray-600"><%= truncate(item.content, length: 100) %></p>
           <% end %>

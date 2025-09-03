@@ -3,6 +3,8 @@ class ListItem < ApplicationRecord
   friendly_id :title, use: [ :slugged, :finders ]
   has_ancestry
 
+  belongs_to :user, optional: true
+
   before_create :set_position
   after_destroy :handle_children_and_reorder
 
@@ -16,6 +18,10 @@ class ListItem < ApplicationRecord
   # Nuovi scope per link
   scope :links, -> { where(link: true) }
   scope :originals, -> { where(link: false) }
+  scope :brands, -> { where(type_item: "brand") }
+  # opzionale se ti serve una order flat
+  scope :ordered_tree, -> { order(Arel.sql("COALESCE(ancestry,'') ASC"), :position, :title, :id) }
+
 
  validates :slug, uniqueness: true, allow_blank: true
 
@@ -24,6 +30,46 @@ class ListItem < ApplicationRecord
 
   # Callbacks per generare slug
   before_save :generate_slug, if: -> { slug.blank? }  # Metodi semplici
+  scope :brands, -> { where(type_item: "brand") }
+
+  validate :meta_shape, if: -> { type_item == "brand" }
+
+  def meta_shape
+    return if meta.blank?
+
+    domains = Array(meta["domains"])
+    errors.add(:meta, "domains vuoto") if domains.empty?
+
+    domains.each do |h|
+      errors.add(:meta, "hostname non valido: #{h}") unless h =~ /\A[a-z0-9.-]+\z/i
+    end
+
+    if meta["seo"].present?
+      title = meta.dig("seo", "title").to_s
+      desc  = meta.dig("seo", "description").to_s
+      errors.add(:meta, "title troppo lungo") if title.length > 60
+      errors.add(:meta, "description troppo lunga") if desc.length > 160
+    end
+  end
+  enum :type_item, {
+   brand: 0,
+    project: 1,
+    role: 2,
+    role_cycle: 3,
+    step: 4,
+    servizi: 5,
+    eventi: 6,   # servizi disponibili
+    prodotti: 7,         # prodotti acquistabili
+    sheets: 8,           # schede generiche
+    itemsheets: 9,       # schede specifiche (es. esercizi, ricette)
+    questionaire: 10,     # insieme di corsi o sezioni
+    question: 11,
+    answer: 12,          # domanda con opzioni (figli)
+    course: 13,          # contenitore di capitoli
+    chapter: 14,         # sottosezione di un corso
+    content: 15,          # contenuto semplice
+    link: 16 # per i link
+  }
   def is_link?
     link == true && link_item_id.present?
   end
@@ -56,6 +102,9 @@ class ListItem < ApplicationRecord
 
   def children_ordered
     children.reorder(Arel.sql("COALESCE(position, 0) ASC, id ASC"))
+  end
+  def display_name
+    title.presence || brand_meta&.dig("primary_domain").presence || name.to_s
   end
 
   def move_to_position(new_position, new_parent_id = nil)

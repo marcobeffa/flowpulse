@@ -1,0 +1,16 @@
+<%# app/views/shared/_brand_switcher.html.erb %>
+<% if Current.user&.admin? && request.host.match?(/flowpulse\.org|localhost/) %>
+
+    <%= form_with url: admin_active_brand_path, method: :patch do %>
+     
+      <%= select_tag "list_item_id",
+      brand_options_for_select(Current.user&.active_brand_list_item_id),
+      id: "brand_select",
+      class: "block w-56 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500 font-mono",
+      onchange: "this.form.requestSubmit()" %>
+        <noscript>
+          <button class="ml-2 text-sm text-indigo-600 underline">Cambia</button>
+        </noscript>
+      <% end %>
+ 
+  <% end %>

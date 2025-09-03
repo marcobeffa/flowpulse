@@ -1,0 +1,20 @@
+<!-- app/views/sessions/new.html.erb -->
+<div class="min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-sm bg-white shadow rounded-xl p-6 space-y-6">
+    <h1 class="text-xl font-bold">Accedi</h1>
+    <%= form_with url: session_path, class: "space-y-4" do %>
+      <div>
+        <%= label_tag :email_address, "Email", class: "block text-sm font-medium" %>
+        <%= email_field_tag :email_address, params[:email], required: true, class: "mt-1 w-full border rounded px-3 py-2" %>
+      </div>
+      <div>
+        <%= label_tag :password, "Password", class: "block text-sm font-medium" %>
+        <%= password_field_tag :password, nil, required: true, class: "mt-1 w-full border rounded px-3 py-2" %>
+      </div>
+      <div class="flex items-center justify-between">
+        <%= submit_tag "Entra", class: "px-4 py-2 rounded bg-blue-600 text-white" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+

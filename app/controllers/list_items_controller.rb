@@ -1,10 +1,22 @@
 # app/controllers/list_items_controller.rb
 class ListItemsController < ApplicationController
-  before_action :set_list_item, only: [ :show, :edit, :update, :destroy, :move ]
+  before_action :set_list_item, only: [ :show, :edit, :update, :destroy, :move, :indent ]
+  before_action :verify_admin
 
+  layout "admin_flowpulse"
   def index
-    @list_items = ListItem.roots.ordered
     @list_item = ListItem.new
+    if authenticated?
+      active = ListItem.find_by(id: Current.user.active_brand_list_item_id)
+
+      if active.slug == "flowpulse-org"
+        @list_items = ListItem.brands.roots.ordered
+      else
+        # mostra solo il brand attivo (come prima)
+        @list_items = ListItem.where(id: active.id)
+      end
+
+    end
   end
 
   def show
@@ -20,15 +32,8 @@ class ListItemsController < ApplicationController
   end
 
   def new
-    @list_item = ListItem.new
+    @list_item =  Current.user.list_items.build
     @parent_id = params[:parent_id]
-
-    # DEBUG: Vediamo cosa arriva
-    # puts "=== DEBUG NEW ACTION ==="
-    # puts "params[:parent_id]: #{params[:parent_id]}"
-    #  puts "request.url: #{request.url}"
-    # puts "params: #{params.inspect}"
-    # puts "========================"
 
     if @parent_id.present?
       @parent_item = ListItem.find(@parent_id)
@@ -37,9 +42,8 @@ class ListItemsController < ApplicationController
   end
 
   def create
-    @list_item = ListItem.new(list_item_params)
+    @list_item = Current.user.list_items.build(list_item_params)
 
-    # Trova il parent se specificato
     parent = nil
     if params[:list_item][:parent_id].present?
       parent = ListItem.find(params[:list_item][:parent_id])
@@ -47,11 +51,9 @@ class ListItemsController < ApplicationController
       parent = ListItem.find(params[:parent_id])
     end
 
-    # Assegna il parent al nuovo item
     @list_item.parent = parent if parent.present?
 
     if @list_item.save
-      # DOPO il salvataggio, espandi il parent se esiste
       if parent.present? && !parent.expanded?
         parent.update(expanded: true)
       end
@@ -62,6 +64,7 @@ class ListItemsController < ApplicationController
       render :new, status: :unprocessable_entity
     end
   end
+
   def edit
   end
 
@@ -72,8 +75,6 @@ class ListItemsController < ApplicationController
       render :edit, status: :unprocessable_entity
     end
   end
-
-
 
   def sort
     params[:item_ids].each_with_index do |id, index|
@@ -87,7 +88,6 @@ class ListItemsController < ApplicationController
     new_position = params[:position].to_i
     new_parent_id = params[:parent_id].presence
 
-    # Gestisci il cambio di parent
     if new_parent_id
       new_parent = ListItem.find(new_parent_id)
       @list_item.parent = new_parent
@@ -103,30 +103,46 @@ class ListItemsController < ApplicationController
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # NUOVA AZIONE: Indent
   def indent
-    # Sposta l'elemento sotto l'elemento precedente (aumenta indentazione)
-    previous_sibling = @list_item.siblings.where("position < ?", @list_item.position).order(:position).last
+    target_parent_id = params[:target_parent_id]
 
-    if previous_sibling
-      @list_item.parent = previous_sibling
-      @list_item.position = (previous_sibling.children.maximum(:position) || 0) + 1
-      @list_item.save!
+    if target_parent_id.blank?
+      render json: { error: "Target parent ID required" }, status: :unprocessable_entity
+      return
     end
 
-    redirect_to list_items_path
+    target_parent = ListItem.find(target_parent_id)
+
+    # Sposta l'elemento sotto il nuovo parent
+    @list_item.parent = target_parent
+
+    # Mettilo in ultima posizione tra i children del nuovo parent
+    max_position = target_parent.children.maximum(:position) || 0
+    @list_item.position = max_position + 1
+
+    @list_item.save!
+
+    # Espandi il parent se non è già espanso
+    unless target_parent.expanded?
+      target_parent.update!(expanded: true)
+    end
+
+    head :ok
+
+  rescue ActiveRecord::RecordNotFound
+    render json: { error: "Target parent not found" }, status: :not_found
   rescue => e
-    redirect_to list_items_path, alert: "Errore durante l'indentazione: #{e.message}"
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def outdent
-    # Sposta l'elemento al livello del parent corrente (riduce indentazione)
     current_parent = @list_item.parent
 
     if current_parent
       @list_item.parent = current_parent.parent
       @list_item.position = current_parent.position + 1
 
-      # Riordina gli elementi seguenti
       if current_parent.parent
         current_parent.parent.children.where("position > ?", current_parent.position).update_all("position = position + 1")
       else
@@ -142,25 +158,20 @@ class ListItemsController < ApplicationController
   end
 
   def destroy
-    # Salva informazioni prima dell'eliminazione
     old_parent = @list_item.parent
     old_position = @list_item.position || 0
-    children = @list_item.children.to_a # Converti in array per evitare problemi
+    children = @list_item.children.to_a
 
-    # Step 1: Riassegna ogni child al nonno, mantenendo la posizione relativa
     children.each_with_index do |child, index|
       new_position = old_position + index + 1
 
       if old_parent
-        # Il child prende il posto del parent eliminato e i successivi si spostano
         child.update!(parent: old_parent, position: new_position)
       else
-        # Diventa root con posizione calcolata
         child.update!(parent: nil, position: new_position)
       end
     end
 
-    # Step 2: Aggiorna le posizioni dei siblings che vengono dopo
     siblings_to_update = if old_parent
       old_parent.children.where("position > ?", old_position + children.length)
     else
@@ -171,7 +182,6 @@ class ListItemsController < ApplicationController
       sibling.update_column(:position, sibling.position + children.length)
     end
 
-    # Step 3: Elimina l'elemento
     @list_item.destroy!
 
     respond_to do |format|
@@ -179,69 +189,70 @@ class ListItemsController < ApplicationController
       format.json { head :no_content }
     end
   end
-# ... altri metodi esistenti ...
 
-# Nel ListItemsController
-def export_yaml
-  @list_item = ListItem.friendly.find(params[:id])
+  def export_yaml
+    @list_item = ListItem.friendly.find(params[:id])
 
-  yaml_data = generate_yaml_structure(@list_item)
+    yaml_data = generate_yaml_structure(@list_item)
 
-  respond_to do |format|
-    format.yaml do
-      send_data yaml_data.to_yaml,
-                filename: "#{@list_item.slug || @list_item.id}.yml",
-                type: "application/x-yaml"
+    respond_to do |format|
+      format.yaml do
+        send_data yaml_data.to_yaml,
+                  filename: "#{@list_item.slug || @list_item.id}.yml",
+                  type: "application/x-yaml"
+      end
+      format.html { redirect_to @list_item, notice: "Esportazione completata" }
     end
-    format.html { redirect_to @list_item, notice: "Esportazione completata" }
-  end
-end
-
-private
-
-def generate_yaml_structure(item)
-  structure = {
-    "slug" => item.slug,
-    "title" => item.title,
-    "content" => item.content,
-    "position" => item.position,
-    "text_color" => item.text_color,
-    "background_color" => item.background_color,
-    "expanded" => item.expanded,
-    "is_link" => item.is_link?,
-    "linked_item_slug" => item.is_link? ? item.linked_item&.slug : nil
-  }
-
-  if item.has_children?
-    structure["children"] = item.children
-                               .order(Arel.sql("COALESCE(position, 0) ASC, id ASC"))
-                               .map { |child| generate_yaml_structure(child) }
   end
 
-  structure
-end
+  private
+
+  def generate_yaml_structure(item)
+    structure = {
+      "slug" => item.slug,
+      "title" => item.title,
+      "content" => item.content,
+      "position" => item.position,
+      "text_color" => item.text_color,
+      "background_color" => item.background_color,
+      "expanded" => item.expanded,
+      "is_link" => item.is_link?,
+      "linked_item_slug" => item.is_link? ? item.linked_item&.slug : nil
+    }
+
+    if item.has_children?
+      structure["children"] = item.children
+                                 .order(Arel.sql("COALESCE(position, 0) ASC, id ASC"))
+                                 .map { |child| generate_yaml_structure(child) }
+    end
+
+    structure
+  end
+
   def set_list_item
      @list_item = ListItem.friendly.find(params[:id])
   end
 
   def list_item_params
-    params.require(:list_item).permit(:title, :content, :parent_id, :position, :expanded, :link_item_id, :link, :slug, :text_color, :background_color)
+    params.require(:list_item).permit(:title, :content, :parent_id, :position, :expanded, :link_item_id, :link, :slug, :text_color, :background_color, :type_item)
   end
 
-  # Metodo per riordinare le posizioni dopo eliminazione
   def reorder_positions
-    # Riordina tutti gli elementi root
     ListItem.roots.order(:position, :id).each_with_index do |item, index|
       item.update_column(:position, index + 1)
     end
 
-    # Riordina tutti i children di ogni parent
     ListItem.all.group_by(&:parent_id).each do |parent_id, siblings|
-      next if parent_id.nil? # Skip roots (già fatto sopra)
+      next if parent_id.nil?
 
       siblings.sort_by { |item| [ item.position || 0, item.id ] }.each_with_index do |item, index|
         item.update_column(:position, index + 1)
       end
     end
+  end
+ def verify_admin
+    return if Current.user&.admin?
+
+   redirect_to root_path, alert: "Non autorizzato."
   end
 end

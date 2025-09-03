@@ -1,0 +1,18 @@
+# config/brands/flowpulse.yml
+domains:
+  - localhost
+  - 127.0.0.1
+  - flowpulse.org
+  - www.flowpulse.org
+primary_domain: flowpulse.org
+seo:
+  title: Flowpulse — Academy & Tools
+  description: Corsi, percorsi e strumenti.
+palette:
+  --color-primary: "#0ea5e9"
+logo:
+  light_url: /logos/flowpulse.svg
+fonts:
+  family: Inter
+  css_url: https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap
+

@@ -40,6 +40,8 @@
             <h3 class="font-semibold text-lg md:flex-shrink-0" style="color: <%= list_item.text_color || '#374151' %>;">
               <%= list_item.display_title %>
             </h3>            
+            <!-- Badge tipo colorato -->
+            <%= type_item_badge(list_item) %>
             <% if list_item.content.present? %>
               <div class="md:hidden">
                 <button class="text-gray-400 hover:text-gray-600 ml-2 p-1" 
